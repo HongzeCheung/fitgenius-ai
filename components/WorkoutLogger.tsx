@@ -195,15 +195,15 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
   };
 
   return (
-    <div className="bg-white rounded-t-3xl w-full max-w-lg mx-auto overflow-hidden flex flex-col h-[90vh] shadow-2xl">
-      <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-white z-10 shrink-0">
+    <div className="logger-sheet mx-auto flex h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-xl border border-slate-200 bg-white shadow-2xl lg:rounded-xl" role="dialog" aria-modal="true" aria-labelledby="workout-logger-title">
+      <div className="z-10 flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
         <div className="flex items-center gap-2">
-           <div className="bg-indigo-50 p-1.5 rounded-lg text-indigo-600 font-bold text-sm">记录</div>
-           <h2 className="text-lg font-bold text-slate-800">训练详情</h2>
+           <div className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">记录</div>
+           <h2 id="workout-logger-title" className="text-base font-semibold text-slate-950">训练详情</h2>
         </div>
         {onClose && (
-          <button onClick={onClose} className="text-slate-400 p-2 rounded-full hover:bg-slate-50 transition-colors">
-            <CloseIcon className="w-6 h-6" />
+          <button onClick={onClose} className="rounded-md p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700" aria-label="关闭训练记录器">
+            <CloseIcon className="w-5 h-5" />
           </button>
         )}
       </div>
@@ -226,7 +226,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
             </div>
           </div>
           
-          <div className="bg-slate-50 p-5 rounded-3xl border border-slate-100 space-y-4">
+          <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
              <div className="flex p-1 bg-white rounded-xl border border-slate-200">
                 <button 
                   onClick={(e) => { e.preventDefault(); setExerciseType('strength'); }}
@@ -383,8 +383,8 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
              <button
               type="submit"
               disabled={isSubmitting}
-              className={`w-full font-black py-5 px-4 rounded-3xl shadow-xl transition-all transform flex items-center justify-center gap-3 ${
-                  isSubmitting ? 'bg-indigo-300' : 'bg-indigo-600 hover:bg-indigo-700 text-white active:scale-95 shadow-indigo-100'
+              className={`flex h-11 w-full items-center justify-center gap-3 rounded-md px-4 text-sm font-medium text-white shadow-sm transition-all ${
+                  isSubmitting ? 'bg-slate-400' : 'bg-slate-950 hover:bg-slate-800 active:scale-[0.99]'
               }`}
             >
               {isSubmitting ? <Spinner /> : '确认并存入云端'}

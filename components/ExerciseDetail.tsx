@@ -82,7 +82,7 @@ export const ExerciseDetail: React.FC<ExerciseDetailProps> = ({ logs }) => {
   );
 
   return (
-    <div className="space-y-6 pb-24 animate-fade-in">
+    <div className="space-y-6 pb-6 animate-fade-in">
       <div className="flex justify-between items-center bg-white p-4 rounded-3xl border border-slate-100 shadow-sm">
         <div className="flex items-center gap-3 min-w-0">
            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center text-white shrink-0 shadow-md ${isMainlyCardio ? 'bg-emerald-500' : 'bg-indigo-500'}`}>
@@ -135,7 +135,7 @@ export const ExerciseDetail: React.FC<ExerciseDetailProps> = ({ logs }) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="bg-white rounded-3xl border border-slate-100 p-6 shadow-sm">
           <h3 className="text-slate-800 font-bold flex items-center gap-2 mb-4 text-sm">
              🔥 技术要点

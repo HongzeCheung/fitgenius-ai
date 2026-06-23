@@ -1,120 +1,95 @@
+/**
+ * 后端 API 客户端
+ *
+ * 基于统一的 HttpClient,具备:
+ * - 自动 token 注入
+ * - 401/403 自动登出
+ * - 失败重试 (指数退避)
+ * - 超时控制
+ * - 错误上报
+ */
 
 import { UserProfile, WorkoutLog, WorkoutPlan } from '../types';
+import { http, tokenStorage, HttpError } from './http';
 
-// ==========================================
-// 后端配置 (Backend Configuration)
-// ==========================================
-
-// ⚠️ 重要提示：
-// 1. 请下载 server.js 和 server-package.json
-// 2. 在本地运行后端服务器 (node server.js)
-
-// 你的后端 API 地址
-const API_BASE_URL = 'https://fit-backend-1jpe.onrender.com/api';
-
-const getHeaders = () => {
-  const token = localStorage.getItem('fg_token');
-  return {
-    'Content-Type': 'application/json',
-    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-  };
-};
-
-const handleResponse = async (response: Response) => {
-  if (response.status === 401 || response.status === 403) {
-    localStorage.removeItem('fg_token');
-    window.location.reload(); // 触发 App 重新渲染到登录页
-    throw new Error('Unauthorized');
-  }
-  if (!response.ok) {
-    const errData = await response.json().catch(() => ({}));
-    throw new Error(errData.message || '请求失败');
-  }
-  return response.json();
-};
+interface AuthResponse {
+  token: string;
+  user?: { id: string; username: string };
+}
 
 export const backend = {
-  // Auth
-  async login(username: string, password: string): Promise<any> {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await handleResponse(response);
-    if (data.token) localStorage.setItem('fg_token', data.token);
+  // ==================== Auth ====================
+
+  async login(username: string, password: string): Promise<AuthResponse> {
+    const data = await http.post<AuthResponse>(
+      '/auth/login',
+      { username, password },
+      { skipAuth: true, skipErrorHandler: true }
+    );
+    if (data?.token) tokenStorage.set(data.token);
     return data;
   },
 
-  async register(username: string, password: string): Promise<any> {
-    const response = await fetch(`${API_BASE_URL}/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
-    });
-    const data = await handleResponse(response);
-    if (data.token) localStorage.setItem('fg_token', data.token);
+  async register(username: string, password: string): Promise<AuthResponse> {
+    const data = await http.post<AuthResponse>(
+      '/auth/register',
+      { username, password },
+      { skipAuth: true, skipErrorHandler: true }
+    );
+    if (data?.token) tokenStorage.set(data.token);
     return data;
   },
 
   logout() {
-    localStorage.removeItem('fg_token');
+    tokenStorage.remove();
   },
 
   hasToken() {
-    return !!localStorage.getItem('fg_token');
+    return tokenStorage.has();
   },
 
-  // Data
+  // ==================== Profile ====================
+
   async getUserProfile(): Promise<UserProfile | null> {
-    const response = await fetch(`${API_BASE_URL}/profile`, { headers: getHeaders() });
-    return handleResponse(response).catch(() => null);
+    return http
+      .get<UserProfile>('/profile', { retries: 2 })
+      .catch((error: HttpError) => {
+        if (error.isClientError) return null;
+        return null;
+      });
   },
 
   async saveUserProfile(profile: UserProfile): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/profile`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(profile),
-    });
-    await handleResponse(response);
+    await http.post('/profile', profile);
   },
 
-  // 新增：体重记录
-  async addWeightLog(weight: number): Promise<any> {
-    const response = await fetch(`${API_BASE_URL}/weight`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify({ weight }),
-    });
-    return await handleResponse(response);
+  // ==================== Weight ====================
+
+  async addWeightLog(weight: number): Promise<{ success: boolean }> {
+    return http.post('/weight', { weight });
   },
+
+  // ==================== Workout Logs ====================
 
   async getWorkoutLogs(): Promise<WorkoutLog[]> {
-    const response = await fetch(`${API_BASE_URL}/logs`, { headers: getHeaders() });
-    return handleResponse(response).catch(() => []);
+    return http
+      .get<WorkoutLog[]>('/logs', { retries: 2 })
+      .catch(() => []);
   },
 
   async addWorkoutLog(log: WorkoutLog): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/logs`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(log),
-    });
-    await handleResponse(response);
+    await http.post('/logs', log);
   },
 
+  // ==================== Workout Plan ====================
+
   async getActivePlan(): Promise<WorkoutPlan | null> {
-    const response = await fetch(`${API_BASE_URL}/plan`, { headers: getHeaders() });
-    return handleResponse(response).catch(() => null);
+    return http
+      .get<WorkoutPlan>('/plan', { retries: 2 })
+      .catch(() => null);
   },
 
   async saveActivePlan(plan: WorkoutPlan): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/plan`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(plan),
-    });
-    await handleResponse(response);
-  }
+    await http.post('/plan', plan);
+  },
 };

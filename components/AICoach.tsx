@@ -424,13 +424,13 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
   return (
     <div className="space-y-6">
       {/* Tabs */}
-      <div className="flex p-1 bg-white rounded-2xl border border-slate-100 shadow-sm w-fit">
+      <div className="flex w-full overflow-x-auto rounded-lg bg-slate-100 p-1 sm:w-fit">
         <button
           onClick={() => setActiveTab('plan')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
             activeTab === 'plan' 
-              ? 'bg-indigo-50 text-indigo-600 shadow-sm' 
-              : 'text-slate-500 hover:bg-slate-50'
+              ? 'bg-white text-slate-950 shadow-sm'
+              : 'text-slate-500 hover:text-slate-950'
           }`}
         >
           <CalendarIcon className="w-4 h-4" />
@@ -440,8 +440,8 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
           onClick={() => setActiveTab('analysis')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
             activeTab === 'analysis' 
-              ? 'bg-emerald-50 text-emerald-600 shadow-sm' 
-              : 'text-slate-500 hover:bg-slate-50'
+              ? 'bg-white text-slate-950 shadow-sm'
+              : 'text-slate-500 hover:text-slate-950'
           }`}
         >
           <BrainIcon className="w-4 h-4" />
@@ -451,8 +451,8 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
           onClick={() => setActiveTab('chat')}
           className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
             activeTab === 'chat'
-              ? 'bg-sky-50 text-sky-600 shadow-sm'
-              : 'text-slate-500 hover:bg-slate-50'
+              ? 'bg-white text-slate-950 shadow-sm'
+              : 'text-slate-500 hover:text-slate-950'
           }`}
         >
           <ChatIcon className="w-4 h-4" />
@@ -461,7 +461,7 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
       </div>
 
       {/* Content Area */}
-      <div className="bg-white rounded-3xl border border-slate-100 p-8 shadow-sm min-h-[400px]">
+      <div className="min-h-[400px] rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         {loading && activeTab !== 'chat' ? (
           <div className="flex flex-col items-center justify-center h-64 space-y-4">
             <Spinner />
@@ -488,7 +488,7 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
                      <p className="text-slate-500 mb-8 leading-relaxed">根据您的个人资料（{profile.goal} / {profile.fitnessLevel}），AI 将为您生成一份科学的周训练安排。</p>
                      <button 
                        onClick={handleGeneratePlan}
-                       className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-indigo-500/20 transition-all hover:scale-105"
+                       className="inline-flex h-10 items-center justify-center rounded-md bg-slate-950 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800"
                      >
                        立即生成
                      </button>
@@ -515,7 +515,7 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
                          <p className="text-slate-500 mb-8">分析您近期的训练表现，发现亮点与改进空间。</p>
                          <button 
                            onClick={handleAnalyze}
-                           className="bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-3 rounded-2xl font-bold shadow-lg shadow-emerald-500/20 transition-all hover:scale-105"
+                           className="inline-flex h-10 items-center justify-center rounded-md bg-slate-950 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800"
                          >
                            开始分析
                          </button>

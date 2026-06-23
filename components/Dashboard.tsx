@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
-import { ResponsiveContainer, RadialBarChart, RadialBar } from 'recharts';
+import { RadialBarChart, RadialBar } from 'recharts';
 import { WorkoutLog, UserProfile } from '../types';
-import { ActivityIcon } from './Icons';
+import { ActivityIcon, CalendarIcon, DumbbellIcon } from './Icons';
 
 interface DashboardProps {
   logs: WorkoutLog[];
@@ -12,7 +12,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ logs }) => {
   const safeLogs = useMemo(() => (Array.isArray(logs) ? logs : []), [logs]);
   const totalWorkouts = safeLogs.length;
   const totalMinutes = useMemo(
-    () => safeLogs.reduce((acc, log) => acc + (Number(log.duration) || 0), 0),
+    () => safeLogs.reduce((total, log) => total + (Number(log.duration) || 0), 0),
     [safeLogs]
   );
 
@@ -29,103 +29,134 @@ export const Dashboard: React.FC<DashboardProps> = ({ logs }) => {
     }, {});
 
     return Array.from({ length: 7 }, (_, index) => {
-      const d = new Date();
-      d.setDate(d.getDate() - (6 - index));
-      const dayKey = d.toDateString();
-      const dayData = groupedByDay[dayKey] || { calories: 0, minutes: 0 };
+      const date = new Date();
+      date.setDate(date.getDate() - (6 - index));
+      const dayData = groupedByDay[date.toDateString()] || { calories: 0, minutes: 0 };
 
       return {
-        name: d.toLocaleDateString('zh-CN', { weekday: 'short' }),
+        name: date.toLocaleDateString('zh-CN', { weekday: 'short' }).replace('周', ''),
         calories: dayData.calories,
         minutes: dayData.minutes,
-        fullDate: d.toLocaleDateString('zh-CN')
       };
     });
   }, [safeLogs]);
+
   const todayStats = chartData[chartData.length - 1] || { calories: 0, minutes: 0 };
-  
+  const calorieProgress = Math.min((todayStats.calories / calorieGoal) * 100, 100);
+  const durationProgress = Math.min((todayStats.minutes / durationGoal) * 100, 100);
+  const overallProgress = Math.round((calorieProgress + durationProgress) / 2);
+  const weeklyMax = Math.max(...chartData.map(item => item.minutes), durationGoal, 1);
   const ringsData = [
-    { name: '卡路里', value: Math.min((todayStats.calories / calorieGoal) * 100, 100), fill: '#f97316' },
-    { name: '时长', value: Math.min((todayStats.minutes / durationGoal) * 100, 100), fill: '#10b981' }
+    { name: '完成度', value: overallProgress, fill: '#0f172a' },
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-8">
-
-      <div className="grid grid-cols-1 gap-4 sm:gap-6">
-        <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-between relative overflow-hidden">
-           <div className="flex items-center justify-between z-10">
-             <div className="flex items-center gap-2">
-                <div className="p-2 bg-rose-50 rounded-full text-rose-500">
-                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
-                      <path fillRule="evenodd" d="M12.963 2.286a.75.75 0 00-1.071-.136 9.742 9.742 0 00-3.539 6.177 7.547 7.547 0 01-1.705-1.715.75.75 0 00-1.152-.082A9 9 0 1015.68 4.534a7.46 7.46 0 01-2.717-2.248zM15.75 14.25a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" clipRule="evenodd" />
-                   </svg>
-                </div>
-                <span className="font-bold text-slate-700">今日健身</span>
-             </div>
-             <span className="text-xs font-medium text-slate-400 bg-slate-50 px-2 py-1 rounded-lg">{new Date().getDate()}日</span>
-           </div>
-
-           <div className="flex flex-row items-center mt-4 gap-2 sm:gap-4">
-              <div className="relative w-28 h-28 sm:w-32 sm:h-32 flex-shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RadialBarChart cx="50%" cy="50%" innerRadius="40%" outerRadius="100%" barSize={10} data={ringsData} startAngle={90} endAngle={-270}>
-                    <RadialBar
-                      background={{ fill: '#f1f5f9' }}
-                      dataKey="value"
-                      cornerRadius={10}
-                    />
-                  </RadialBarChart>
-                </ResponsiveContainer>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                   <ActivityIcon className="w-6 h-6 text-slate-300" />
-                </div>
-              </div>
-              <div className="flex flex-col justify-center gap-3 flex-1 min-w-0">
-                 <div>
-                    <p className="text-xs text-slate-400 mb-0.5">活动消耗</p>
-                    <div className="flex items-baseline gap-1">
-                       <span className="text-lg sm:text-xl font-bold text-orange-500">{todayStats.calories}</span>
-                       <span className="text-[10px] sm:text-xs text-slate-400">/ {calorieGoal}</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full mt-1">
-                       <div className="h-1.5 rounded-full bg-orange-500" style={{width: `${Math.min((todayStats.calories/calorieGoal)*100, 100)}%`}}></div>
-                    </div>
-                 </div>
-                 <div>
-                    <p className="text-xs text-slate-400 mb-0.5">锻炼时长</p>
-                    <div className="flex items-baseline gap-1">
-                       <span className="text-lg sm:text-xl font-bold text-emerald-500">{todayStats.minutes}</span>
-                       <span className="text-[10px] sm:text-xs text-slate-400">/ {durationGoal} min</span>
-                    </div>
-                    <div className="w-full bg-slate-100 h-1.5 rounded-full mt-1">
-                       <div className="h-1.5 rounded-full bg-emerald-500" style={{width: `${Math.min((todayStats.minutes/durationGoal)*100, 100)}%`}}></div>
-                    </div>
-                 </div>
-              </div>
-           </div>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-950">今日活动</h3>
+            <p className="mt-1 text-xs text-slate-500">完成每日目标，保持训练节奏</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-500 shadow-sm">
+            <CalendarIcon className="h-3.5 w-3.5" />
+            {new Date().toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}
+          </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:gap-6">
-           <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-center items-start group hover:shadow-md transition-all">
-              <div className="p-3 bg-indigo-50 rounded-2xl text-indigo-500 mb-4 group-hover:scale-110 transition-transform">
-                 <ActivityIcon className="w-6 h-6" />
+        <div className="grid gap-6 p-5 sm:grid-cols-[160px_minmax(0,1fr)] sm:items-center sm:p-6">
+          <div className="relative mx-auto h-36 w-36">
+            <RadialBarChart
+              width={144}
+              height={144}
+              cx="50%"
+              cy="50%"
+              innerRadius="76%"
+              outerRadius="100%"
+              barSize={10}
+              data={ringsData}
+              startAngle={90}
+              endAngle={-270}
+            >
+              <RadialBar background={{ fill: '#f1f5f9' }} dataKey="value" cornerRadius={10} />
+            </RadialBarChart>
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <ActivityIcon className="mb-1 h-4 w-4 text-slate-400" />
+              <span className="text-2xl font-semibold tracking-tight text-slate-950">{overallProgress}%</span>
+              <span className="text-[11px] text-slate-400">今日完成</span>
+            </div>
+          </div>
+
+          <div className="space-y-5">
+            {[
+              { label: '活动消耗', value: todayStats.calories, target: calorieGoal, unit: 'kcal', progress: calorieProgress },
+              { label: '锻炼时长', value: todayStats.minutes, target: durationGoal, unit: 'min', progress: durationProgress },
+            ].map(metric => (
+              <div key={metric.label}>
+                <div className="mb-2 flex items-end justify-between">
+                  <span className="text-xs font-medium text-slate-600">{metric.label}</span>
+                  <span className="text-xs text-slate-500">
+                    <strong className="font-semibold text-slate-950">{metric.value}</strong> / {metric.target} {metric.unit}
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-slate-950 transition-all duration-700"
+                    style={{ width: `${metric.progress}%` }}
+                  />
+                </div>
               </div>
-              <p className="text-slate-400 text-sm font-medium mb-1">累计训练</p>
-              <p className="text-2xl sm:text-3xl font-bold text-slate-800">{totalWorkouts} <span className="text-xs sm:text-base font-normal text-slate-400">次</span></p>
-           </div>
-           <div className="bg-white p-5 sm:p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-center items-start group hover:shadow-md transition-all">
-              <div className="p-3 bg-blue-50 rounded-2xl text-blue-500 mb-4 group-hover:scale-110 transition-transform">
-                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} className="w-6 h-6">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                 </svg>
-              </div>
-              <p className="text-slate-400 text-sm font-medium mb-1">总投入时长</p>
-              <p className="text-2xl sm:text-3xl font-bold text-slate-800">{totalMinutes} <span className="text-xs sm:text-base font-normal text-slate-400">分钟</span></p>
-           </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-slate-200 px-5 py-4 sm:px-6">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-600">近 7 天训练时长</span>
+            <span className="text-[11px] text-slate-400">单位：分钟</span>
+          </div>
+          <div className="grid h-20 grid-cols-7 items-end gap-2 sm:gap-3">
+            {chartData.map((day, index) => {
+              const height = day.minutes === 0 ? 4 : Math.max((day.minutes / weeklyMax) * 52, 8);
+              const isToday = index === chartData.length - 1;
+              return (
+                <div key={`${day.name}-${index}`} className="flex h-full flex-col items-center justify-end gap-2">
+                  <div
+                    className={`w-full max-w-8 rounded-sm transition-all ${isToday ? 'bg-slate-950' : 'bg-slate-200'}`}
+                    style={{ height: `${height}px` }}
+                    title={`${day.name}：${day.minutes} 分钟`}
+                  />
+                  <span className={`text-[10px] ${isToday ? 'font-semibold text-slate-800' : 'text-slate-400'}`}>{day.name}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+            <DumbbellIcon className="h-4 w-4" />
+          </div>
+          <p className="text-xs font-medium text-slate-500">累计训练</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">
+            {totalWorkouts} <span className="text-sm font-normal text-slate-400">次</span>
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-5 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6l4 2m5-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+          </div>
+          <p className="text-xs font-medium text-slate-500">总投入时长</p>
+          <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">
+            {totalMinutes} <span className="text-sm font-normal text-slate-400">分钟</span>
+          </p>
+        </div>
+      </div>
     </div>
   );
 };

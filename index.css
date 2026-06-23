@@ -938,3 +938,115 @@ body {
     transform: translateY(-6px);
   }
 }
+
+/* Logged-in product surfaces follow the neutral shadcn/ui visual language.
+   Authentication intentionally keeps its original cyberpunk treatment. */
+.app-runtime-shell {
+  --ui-background: #f8fafc;
+  --ui-card: #ffffff;
+  --ui-foreground: #0f172a;
+  --ui-muted: #64748b;
+  --ui-border: #e2e8f0;
+  --ui-primary: #0f172a;
+  color: var(--ui-foreground);
+  background: var(--ui-background);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-runtime-shell .rounded-3xl {
+  border-radius: 0.75rem !important;
+}
+
+.app-runtime-shell .rounded-2xl {
+  border-radius: 0.625rem !important;
+}
+
+.app-runtime-shell .border-slate-100 {
+  border-color: var(--ui-border) !important;
+}
+
+.app-runtime-shell .font-black,
+.app-runtime-shell .font-extrabold {
+  font-weight: 600 !important;
+}
+
+.app-runtime-shell .font-bold {
+  font-weight: 600 !important;
+}
+
+.app-runtime-shell .bg-indigo-600,
+.app-runtime-shell .bg-indigo-500 {
+  background-color: var(--ui-primary) !important;
+}
+
+.app-runtime-shell .hover\:bg-indigo-700:hover {
+  background-color: #1e293b !important;
+}
+
+.app-runtime-shell .text-indigo-600,
+.app-runtime-shell .text-indigo-500 {
+  color: #334155 !important;
+}
+
+.app-runtime-shell .bg-indigo-50 {
+  background-color: #f1f5f9 !important;
+}
+
+.app-runtime-shell .border-indigo-100 {
+  border-color: #e2e8f0 !important;
+}
+
+.app-runtime-shell input:not([type='checkbox']):not([type='radio']),
+.app-runtime-shell select,
+.app-runtime-shell textarea {
+  border: 1px solid var(--ui-border);
+  color: var(--ui-foreground);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.app-runtime-shell input:not([type='checkbox']):not([type='radio']):focus,
+.app-runtime-shell select:focus,
+.app-runtime-shell textarea:focus {
+  border-color: #94a3b8 !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.18) !important;
+}
+
+.app-runtime-shell button:focus-visible,
+.app-runtime-shell a:focus-visible {
+  outline: 2px solid #64748b;
+  outline-offset: 2px;
+}
+
+.app-runtime-shell button:disabled {
+  cursor: not-allowed;
+}
+
+.app-runtime-shell .shadow-lg,
+.app-runtime-shell .shadow-xl,
+.app-runtime-shell .shadow-2xl {
+  --tw-shadow-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.app-runtime-shell .recharts-cartesian-grid-horizontal line,
+.app-runtime-shell .recharts-cartesian-grid-vertical line {
+  stroke: #e2e8f0;
+}
+
+@media (min-width: 1024px) {
+  .app-runtime-shell .logger-sheet {
+    max-height: min(90vh, 860px);
+    border-radius: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-runtime-shell *,
+  .app-runtime-shell *::before,
+  .app-runtime-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
