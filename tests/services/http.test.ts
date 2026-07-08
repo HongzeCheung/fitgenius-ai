@@ -326,6 +326,22 @@ describe('HttpClient', () => {
       await expect(client.get('/fail')).rejects.toBeInstanceOf(HttpError);
       expect(errorHandler).toHaveBeenCalled();
     });
+
+    it('should allow an error interceptor to recover a 401 response', async () => {
+      global.fetch = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ message: 'Unauthorized' }), {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+
+      client.useError((error) => {
+        expect(error.status).toBe(401);
+        return { recovered: true };
+      });
+
+      await expect(client.get('/protected')).resolves.toEqual({ recovered: true });
+    });
   });
 
   // ========== 取消请求 ==========

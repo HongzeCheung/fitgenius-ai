@@ -56,7 +56,7 @@ const handleMetric = (metric: Metric) => {
   }
   
   // 打印到控制台 (开发环境)
-  if (process.env.NODE_ENV === 'development') {
+  if (import.meta.env.DEV) {
     console.log(`[Web Vitals] ${name}:`, {
       value: value.toFixed(2),
       rating: performanceRating,
@@ -122,7 +122,7 @@ export const measurePerformance = (name: string, startTime: number) => {
   const duration = performance.now() - startTime;
   recordMetric(`custom.${name}`, duration);
   
-  if (process.env.NODE_ENV === 'development') {
+  if (import.meta.env.DEV) {
     console.log(`[Performance] ${name}: ${duration.toFixed(2)}ms`);
   }
   

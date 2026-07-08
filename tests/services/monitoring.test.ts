@@ -29,8 +29,7 @@ vi.mock('@sentry/react', () => ({
 describe('Monitoring Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Reset environment
-    delete process.env.SENTRY_DSN;
+    vi.unstubAllEnvs();
   });
 
   afterEach(() => {
@@ -40,7 +39,7 @@ describe('Monitoring Service', () => {
   describe('initMonitoring', () => {
     it.skip('should initialize Sentry with correct config', async () => {
       // Set DSN before importing
-      process.env.SENTRY_DSN = 'https://test@sentry.io/123';
+      vi.stubEnv('VITE_SENTRY_DSN', 'https://test@sentry.io/123');
       
       // Import after setting env
       const { initMonitoring } = await import('../../services/monitoring');

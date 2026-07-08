@@ -15,6 +15,12 @@ export interface RequestConfig extends Omit<RequestInit, 'body'> {
   skipAuth?: boolean;
   /** 是否跳过全局错误处理 */
   skipErrorHandler?: boolean;
+  /** 是否跳过 401 自动续签（登录、续签、登出接口使用） */
+  skipAuthRefresh?: boolean;
+  /** @internal 此请求是否已经执行过一次续签重放 */
+  _authRetry?: boolean;
+  /** @internal HttpClient 保存的原始请求地址 */
+  _requestUrl?: string;
   /** URL 查询参数 */
   params?: Record<string, string | number | boolean | undefined>;
   /** 请求体 (会自动序列化) */
@@ -43,7 +49,8 @@ export type ResponseInterceptor = <T>(
 ) => ResponseContext<T> | Promise<ResponseContext<T>>;
 
 /** 错误拦截器: 处理请求过程中的所有错误 */
-export type ErrorInterceptor = (error: HttpError) => Promise<never> | never;
+/** 错误拦截器可抛出错误、返回恢复数据，或返回 undefined 交给下一个拦截器 */
+export type ErrorInterceptor = (error: HttpError) => unknown | Promise<unknown>;
 
 export interface HttpClientOptions {
   baseURL: string;
