@@ -13,6 +13,8 @@
 import { onCLS, onFCP, onFID, onLCP, onTTFB, onINP, Metric } from 'web-vitals';
 import { recordMetric, captureMessage } from './monitoring';
 
+const WEB_VITALS_ENDPOINT = import.meta.env.VITE_WEB_VITALS_ENDPOINT || '';
+
 // 性能阈值 (Google 推荐标准)
 const THRESHOLDS = {
   LCP: { good: 2500, needsImprovement: 4000 },
@@ -90,10 +92,10 @@ const sendToAnalytics = (data: any) => {
     });
   }
   
-  // 示例: 发送到自定义后端
-  if (navigator.sendBeacon) {
+  // Optional custom backend endpoint. Leave unset unless the backend route exists.
+  if (WEB_VITALS_ENDPOINT && typeof navigator !== 'undefined' && navigator.sendBeacon) {
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-    navigator.sendBeacon('/api/analytics/web-vitals', blob);
+    navigator.sendBeacon(WEB_VITALS_ENDPOINT, blob);
   }
 };
 

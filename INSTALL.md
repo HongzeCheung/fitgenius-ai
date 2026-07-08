@@ -26,6 +26,9 @@ VITE_APP_VERSION=1.0.0
 
 # 后端 API 地址 (如果使用真实后端)
 VITE_API_URL=https://your-backend.com/api
+
+# Web Vitals 自定义上报接口（可选；没有对应后端路由时不要配置）
+VITE_WEB_VITALS_ENDPOINT=/api/analytics/web-vitals
 ```
 
 后端 `fit-backend/.env` 需要配置:

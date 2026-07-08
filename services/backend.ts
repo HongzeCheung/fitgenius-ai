@@ -22,7 +22,8 @@ import {
 import { http, tokenStorage, restoreSession, HttpError } from './http';
 
 interface AuthResponse {
-  accessToken: string;
+  accessToken?: string;
+  token?: string;
   expiresIn: number;
   tokenType: 'Bearer';
   user: { id: string; username: string; name: string };
@@ -60,6 +61,14 @@ const clearActivePlanState = () => {
   activePlanCache = null;
 };
 
+const persistAuthToken = (data: AuthResponse) => {
+  const token = data.accessToken || data.token;
+  if (!token) {
+    throw new Error('登录响应缺少访问令牌');
+  }
+  tokenStorage.set(token);
+};
+
 export const backend = {
   // ==================== Auth ====================
 
@@ -69,7 +78,7 @@ export const backend = {
       { username, password, rememberMe },
       { skipAuth: true, skipAuthRefresh: true, skipErrorHandler: true }
     );
-    tokenStorage.set(data.accessToken);
+    persistAuthToken(data);
     clearActivePlanState();
     return data;
   },
@@ -80,7 +89,7 @@ export const backend = {
       { username, password, rememberMe },
       { skipAuth: true, skipAuthRefresh: true, skipErrorHandler: true }
     );
-    tokenStorage.set(data.accessToken);
+    persistAuthToken(data);
     clearActivePlanState();
     return data;
   },
