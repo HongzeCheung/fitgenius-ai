@@ -50,6 +50,3 @@ const localStorageMock = (() => {
 Object.defineProperty(window, 'localStorage', {
   value: localStorageMock
 });
-
-// Mock environment variables
-process.env.API_KEY = 'test-api-key';

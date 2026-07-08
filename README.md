@@ -61,7 +61,7 @@
 ## 🛠 技术架构 (Tech Stack)
 
 *   **Frontend**: React 19 + TypeScript + Tailwind CSS
-*   **AI Engine**: Google Gemini API (gemini-3-flash-preview)
+*   **AI Engine**: Backend-proxied Google Gemini API (gemini-3-flash-preview)
 *   **Visualization**: Recharts
 *   **Backend**: Node.js + Express (支持 RESTful API)
 *   **Database**: MongoDB Atlas
@@ -74,7 +74,8 @@
 1.  **模式切换**：
     *   全栈上线：将 `USE_MOCK_BACKEND = false` 并配置 `PRODUCTION_API_URL` 为您的后端 Render 地址。
 2.  **API Key**：
-    *   请确保环境中有有效的 `process.env.API_KEY` 以驱动 Gemini AI 功能。
+    *   Gemini Key 只配置在后端环境变量中：`GEMINI_API_KEY`。
+    *   前端只配置 `VITE_API_URL`，不再把 Gemini Key 注入浏览器包。
 3.  **后端部署**：
     *   将 `server.js` 和 `package.json` 部署至 Render。
-    *   在 Render 环境变量中配置 `MONGO_URI` 指向您的 MongoDB 实例。
+    *   在 Render 环境变量中配置 `MONGO_URI` 指向您的 MongoDB 实例，并配置 `GEMINI_API_KEY`。

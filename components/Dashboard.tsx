@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { RadialBarChart, RadialBar } from 'recharts';
 import { WorkoutLog, UserProfile } from '../types';
 import { ActivityIcon, CalendarIcon, DumbbellIcon } from './Icons';
 
@@ -45,10 +44,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ logs }) => {
   const calorieProgress = Math.min((todayStats.calories / calorieGoal) * 100, 100);
   const durationProgress = Math.min((todayStats.minutes / durationGoal) * 100, 100);
   const overallProgress = Math.round((calorieProgress + durationProgress) / 2);
+  const ringProgress = Math.max(0, Math.min(overallProgress, 100));
+  const ringRadius = 58;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - ringProgress / 100);
   const weeklyMax = Math.max(...chartData.map(item => item.minutes), durationGoal, 1);
-  const ringsData = [
-    { name: '完成度', value: overallProgress, fill: '#0f172a' },
-  ];
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -66,20 +66,29 @@ export const Dashboard: React.FC<DashboardProps> = ({ logs }) => {
 
         <div className="grid gap-6 p-5 sm:grid-cols-[160px_minmax(0,1fr)] sm:items-center sm:p-6">
           <div className="relative mx-auto h-36 w-36">
-            <RadialBarChart
-              width={144}
-              height={144}
-              cx="50%"
-              cy="50%"
-              innerRadius="76%"
-              outerRadius="100%"
-              barSize={10}
-              data={ringsData}
-              startAngle={90}
-              endAngle={-270}
-            >
-              <RadialBar background={{ fill: '#f1f5f9' }} dataKey="value" cornerRadius={10} />
-            </RadialBarChart>
+            <svg className="h-full w-full" viewBox="0 0 144 144" aria-hidden="true">
+              <circle
+                cx="72"
+                cy="72"
+                r={ringRadius}
+                fill="none"
+                stroke="#f1f5f9"
+                strokeWidth="10"
+              />
+              <circle
+                cx="72"
+                cy="72"
+                r={ringRadius}
+                fill="none"
+                stroke="#0f172a"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                strokeDashoffset={ringOffset}
+                className="transition-[stroke-dashoffset] duration-700 ease-out"
+                transform="rotate(-90 72 72)"
+              />
+            </svg>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <ActivityIcon className="mb-1 h-4 w-4 text-slate-400" />
               <span className="text-2xl font-semibold tracking-tight text-slate-950">{overallProgress}%</span>

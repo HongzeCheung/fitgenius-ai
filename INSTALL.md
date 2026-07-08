@@ -18,24 +18,31 @@ yarn install
 创建 `.env.local` 文件:
 
 ```bash
-# Google Gemini API Key (必需)
-API_KEY=your_gemini_api_key_here
-
-# Sentry DSN (可选,生产环境推荐)
-SENTRY_DSN=https://xxxxx@xxxxx.ingest.sentry.io/xxxxx
+# Sentry DSN (可选,生产环境推荐；前端变量必须使用 VITE_ 前缀)
+VITE_SENTRY_DSN=https://xxxxx@xxxxx.ingest.sentry.io/xxxxx
 
 # 应用版本 (用于 Sentry Release 追踪)
 VITE_APP_VERSION=1.0.0
 
 # 后端 API 地址 (如果使用真实后端)
 VITE_API_URL=https://your-backend.com/api
+
+# Web Vitals 自定义上报接口（可选；没有对应后端路由时不要配置）
+VITE_WEB_VITALS_ENDPOINT=/api/analytics/web-vitals
+```
+
+后端 `fit-backend/.env` 需要配置:
+
+```bash
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3-flash-preview
 ```
 
 ### 获取 Gemini API Key
 
 1. 访问 https://makersuite.google.com/app/apikey
 2. 点击 "Create API Key"
-3. 复制 API Key 到 `.env.local`
+3. 复制 API Key 到后端 `.env` 的 `GEMINI_API_KEY`
 
 ### 配置 Sentry (可选)
 
@@ -125,7 +132,7 @@ pnpm type-check
 ### Vercel (推荐)
 
 1. 连接 GitHub 仓库
-2. 配置环境变量 (API_KEY, SENTRY_DSN)
+2. 配置环境变量 (`VITE_API_URL`, `VITE_SENTRY_DSN`；Gemini Key 配在后端 `GEMINI_API_KEY`)
 3. 自动部署
 
 ### 其他平台

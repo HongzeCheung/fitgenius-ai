@@ -3,6 +3,7 @@ import { Auth } from './components/Auth';
 import { WorkoutLog, UserProfile, GoalType } from './types';
 import { HomeIcon, DumbbellIcon, BrainIcon, UserIcon, PlusIcon, CloseIcon, CloudIcon, SyncIcon, CheckCircleIcon, AnalysisIcon, LogOutIcon, GithubIcon, ActivityIcon } from './components/Icons';
 import { backend } from './services/backend';
+import { AUTH_LOGOUT_EVENT } from './services/http';
 import { Spinner } from './components/Spinner';
 import { initMonitoring, setUser, clearUser, trackUserAction } from './services/monitoring';
 import { initWebVitals } from './services/webVitals';
@@ -32,8 +33,6 @@ const matrixColumns = Array.from({ length: 16 }, (_, index) => ({
 }));
 
 const App: React.FC = () => {
-  const hasStoredToken = backend.hasToken();
-
   // 初始化监控 (仅执行一次)
   useEffect(() => {
     initMonitoring();
@@ -41,7 +40,7 @@ const App: React.FC = () => {
   }, []);
 
   // State
-  const [isAuthenticated, setIsAuthenticated] = useState(hasStoredToken);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [activeView, setActiveView] = useState<'dashboard' | 'coach' | 'report' | 'exercises'>('dashboard');
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   const [isLoggerOpen, setIsLoggerOpen] = useState(false);
@@ -55,7 +54,7 @@ const App: React.FC = () => {
     weightHistory: []
   });
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [isAppLoading, setIsAppLoading] = useState(hasStoredToken);
+  const [isAppLoading, setIsAppLoading] = useState(true);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [isHydratingSession, setIsHydratingSession] = useState(false);
   const [isEntryTransitionActive, setIsEntryTransitionActive] = useState(false);
@@ -126,22 +125,31 @@ const App: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!backend.hasToken()) {
-      setIsAppLoading(false);
-      return;
-    }
+    let cancelled = false;
 
     const loadExistingSession = async () => {
-      setIsAppLoading(true);
-      setIsAuthenticated(true);
-      try {
-        await hydrateSessionData(false);
-      } finally {
-        setIsAppLoading(false);
-      }
+      const restored = await backend.restoreSession();
+      if (cancelled) return;
+
+      setIsAuthenticated(restored);
+      if (restored) await hydrateSessionData(false);
+      if (!cancelled) setIsAppLoading(false);
     };
 
     void loadExistingSession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setIsAuthenticated(false);
+      setLogs([]);
+      setActiveView('dashboard');
+    };
+    window.addEventListener(AUTH_LOGOUT_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(AUTH_LOGOUT_EVENT, handleSessionExpired);
   }, []);
 
   useEffect(() => {
@@ -171,17 +179,22 @@ const App: React.FC = () => {
     void hydrateSessionData();
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     // 追踪登出事件
     trackUserAction('user_logout');
     
     // 清除监控用户上下文
     clearUser();
     
-    backend.logout();
-    setIsAuthenticated(false);
-    setLogs([]);
-    setActiveView('dashboard');
+    try {
+      await backend.logout();
+    } catch (error) {
+      console.warn('Server logout failed; local session was cleared.', error);
+    } finally {
+      setIsAuthenticated(false);
+      setLogs([]);
+      setActiveView('dashboard');
+    }
   };
 
   const handleAddLog = async (newLog: WorkoutLog) => {

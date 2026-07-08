@@ -110,9 +110,9 @@ export const Auth: React.FC<AuthProps> = ({ onSuccess }) => {
       const startedAt = performance.now();
 
       if (isLogin) {
-        await backend.login(username, password);
+        await backend.login(username, password, keepLinked);
       } else {
-        await backend.register(username, password);
+        await backend.register(username, password, keepLinked);
       }
 
       const elapsed = performance.now() - startedAt;

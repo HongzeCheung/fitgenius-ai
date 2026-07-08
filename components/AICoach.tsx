@@ -52,26 +52,43 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([initialAssistantMessage]);
   const [chatError, setChatError] = useState<string | null>(null);
   const chatBodyRef = useRef<HTMLDivElement | null>(null);
+  const isGeneratingPlanRef = useRef(false);
+  const isSavingPlanRef = useRef(false);
 
   // Load saved plan on mount
   useEffect(() => {
+    let cancelled = false;
+
     const loadPlan = async () => {
       const saved = await backend.getActivePlan();
-      if (saved) setCurrentPlan(saved);
+      if (!cancelled && saved) setCurrentPlan(saved);
     };
-    loadPlan();
+
+    void loadPlan();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleGeneratePlan = async () => {
+    if (isGeneratingPlanRef.current) return;
+
+    isGeneratingPlanRef.current = true;
     setLoading(true);
-    const result = await generateFitnessPlan(profile);
-    setDraftPlan(result); // Set as draft first
-    setIsDraftConfirmOpen(!!result);
-    setLoading(false);
+    try {
+      const result = await generateFitnessPlan(profile);
+      setDraftPlan(result); // Set as draft first
+      setIsDraftConfirmOpen(!!result);
+    } finally {
+      setLoading(false);
+      isGeneratingPlanRef.current = false;
+    }
   };
 
   const handleConfirmPlan = async () => {
-    if (!draftPlan) return;
+    if (!draftPlan || isSavingPlanRef.current) return;
+
+    isSavingPlanRef.current = true;
     setSaving(true);
     try {
       await backend.saveActivePlan(draftPlan);
@@ -82,6 +99,7 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
       console.error("Failed to save plan", e);
     } finally {
       setSaving(false);
+      isSavingPlanRef.current = false;
     }
   };
 
@@ -488,9 +506,10 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
                      <p className="text-slate-500 mb-8 leading-relaxed">根据您的个人资料（{profile.goal} / {profile.fitnessLevel}），AI 将为您生成一份科学的周训练安排。</p>
                      <button 
                        onClick={handleGeneratePlan}
-                       className="inline-flex h-10 items-center justify-center rounded-md bg-slate-950 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800"
+                       disabled={loading}
+                       className="inline-flex h-10 items-center justify-center rounded-md bg-slate-950 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
                      >
-                       立即生成
+                       {loading ? '生成中...' : '立即生成'}
                      </button>
                    </div>
                 )}

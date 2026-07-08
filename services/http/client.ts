@@ -98,8 +98,8 @@ export class HttpClient {
         // 用户主动取消 -> 立即抛出
         if (lastError.isCanceled) throw lastError;
 
-        // 4xx 客户端错误不重试
-        if (lastError.isClientError) throw lastError;
+        // 4xx 客户端错误不重试，但仍需经过错误拦截器（例如 401 自动续签）
+        if (lastError.isClientError) return this.handleError<T>(lastError);
 
         // 还有重试机会
         if (attempt < retries) {
@@ -123,7 +123,7 @@ export class HttpClient {
     const fullUrl = this.buildUrl(url, config.params);
 
     // 2. 应用请求拦截器
-    let finalConfig = { ...config };
+    let finalConfig: RequestConfig = { ...config, _requestUrl: url };
     for (const interceptor of this.requestInterceptors) {
       finalConfig = await interceptor(finalConfig, fullUrl);
     }
@@ -183,11 +183,9 @@ export class HttpClient {
 
   private async handleError<T>(error: HttpError): Promise<T> {
     for (const interceptor of this.errorInterceptors) {
-      try {
-        await interceptor(error);
-      } catch (handled) {
-        throw handled;
-      }
+      // 返回非 undefined 表示请求已恢复；返回 undefined 可交给下一个拦截器。
+      const recovered = await interceptor(error);
+      if (recovered !== undefined) return recovered as T;
     }
     throw error;
   }

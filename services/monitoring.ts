@@ -11,9 +11,9 @@
 import * as Sentry from '@sentry/react';
 
 // 环境配置
-const SENTRY_DSN = process.env.SENTRY_DSN || '';
-const ENVIRONMENT = process.env.NODE_ENV || 'development';
-const RELEASE = process.env.VITE_APP_VERSION || '1.0.0';
+const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN || '';
+const ENVIRONMENT = import.meta.env.MODE || 'development';
+const RELEASE = import.meta.env.VITE_APP_VERSION || '1.0.0';
 
 /**
  * 初始化 Sentry
