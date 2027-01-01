@@ -1,3 +1,4 @@
+import { CARDIO_CATEGORIES, estimateEnergy, STRENGTH_SET_DURATION } from '../training/energy';
 import React, { useState, useEffect, useRef } from 'react';
 import { WorkoutLog, ExerciseLog, ExerciseSet } from '../types';
 import { PlusIcon, CloseIcon, CheckCircleIcon } from './Icons';
@@ -8,20 +9,6 @@ interface WorkoutLoggerProps {
   onClose?: () => void;
   userWeight?: number;
 }
-
-const CARDIO_CATEGORIES = [
-  { id: 'running', name: '跑步', icon: '🏃‍♂️', baseMET: 8.0 },
-  { id: 'incline', name: '跑步机爬坡', icon: '⛰️', baseMET: 6.0 },
-  { id: 'stairmaster', name: '楼梯机', icon: '🪜', baseMET: 9.0 },
-  { id: 'rowing', name: '划船机', icon: '🚣', baseMET: 7.0 },
-  { id: 'elliptical', name: '椭圆机', icon: '🎡', baseMET: 5.5 },
-  { id: 'other', name: '其他有氧', icon: '⚡', baseMET: 5.0 }
-];
-
-// 基础生理常数
-const REST_MET = 2.5; // 在健身房休息、准备、走动时的平均 MET
-const STRENGTH_MET = 4.5; // 普通力量训练活跃时的平均 MET
-const STRENGTH_SET_DURATION = 1.5; // 每组力量训练预估占用的活跃时间（分钟）
 
 export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose, userWeight = 75 }) => {
   const [dateStr, setDateStr] = useState(() => {
@@ -48,6 +35,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
   const [exDuration, setExDuration] = useState('');
   
   const [exercises, setExercises] = useState<ExerciseLog[]>([]);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isManualCalorieRef = useRef(false);
   const [isCalculating, setIsCalculating] = useState(false);
@@ -65,48 +53,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
     if (!isNaN(totalDurationMin) && totalDurationMin > 0 && !isManualCalorieRef.current) {
       setIsCalculating(true);
       const timer = setTimeout(() => {
-        let totalActiveCalories = 0;
-        let totalActiveTime = 0;
-
-        // 1. 计算所有已录入动作的活跃消耗
-        exercises.forEach(ex => {
-          if (ex.type === 'cardio') {
-            const cat = CARDIO_CATEGORIES.find(c => c.id === ex.cardioCategory) || CARDIO_CATEGORIES[5];
-            let met = cat!.baseMET;
-            const s = ex.sets[0];
-            
-            // 根据强度参数微调 MET
-            if (ex.cardioCategory === 'running' && s?.speed) met += (s.speed - 8) * 0.5;
-            if (ex.cardioCategory === 'incline' && s?.incline) met += s.incline * 0.4;
-            if (ex.cardioCategory === 'stairmaster' && s?.level) met += s.level * 0.3;
-            
-            const d = s?.duration || 0;
-            totalActiveCalories += met * userWeight * (d / 60);
-            totalActiveTime += d;
-          } else {
-            // 力量训练：按组数估算活跃时间
-            const setsCount = ex.sets.length;
-            const activeTime = setsCount * STRENGTH_SET_DURATION;
-            totalActiveCalories += STRENGTH_MET * userWeight * (activeTime / 60);
-            totalActiveTime += activeTime;
-          }
-        });
-
-        // 2. 计算剩余（休息/间歇）时间的消耗
-        // 如果总时长大于已记录的动作时长，剩下的按 REST_MET 计算
-        const restTime = Math.max(0, totalDurationMin - totalActiveTime);
-        const restCalories = REST_MET * userWeight * (restTime / 60);
-
-        const finalTotalCalories = Math.round(totalActiveCalories + restCalories);
-        
-        // 兜底逻辑：如果没有录入任何动作，整个时间段按基础训练强度 4.0 计算
-        if (exercises.length === 0) {
-            const defaultCalories = Math.round(4.0 * userWeight * (totalDurationMin / 60));
-            setCalories(defaultCalories.toString());
-        } else {
-            setCalories(finalTotalCalories.toString());
-        }
-        
+        setCalories(String(estimateEnergy(exercises,totalDurationMin,userWeight)));
         setIsCalculating(false);
       }, 400);
       
@@ -166,6 +113,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
     e.preventDefault();
     if (!title || !duration || isSubmitting) return;
 
+    setSaveFailed(false);
     setIsSubmitting(true);
     try {
         const parts = dateStr.split('-').map(Number);
@@ -188,6 +136,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
         await onAddLog(newLog);
         if (onClose) onClose();
     } catch (error) {
+        setSaveFailed(true);
         console.error("Save failed", error);
     } finally {
         setIsSubmitting(false);
@@ -201,6 +150,7 @@ export const WorkoutLogger: React.FC<WorkoutLoggerProps> = ({ onAddLog, onClose,
            <div className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">记录</div>
            <h2 id="workout-logger-title" className="text-base font-semibold text-slate-950">训练详情</h2>
         </div>
+        {saveFailed && <p role="alert">保存失败，请检查网络后重试</p>}
         {onClose && (
           <button onClick={onClose} className="rounded-md p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700" aria-label="关闭训练记录器">
             <CloseIcon className="w-5 h-5" />

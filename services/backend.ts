@@ -1,3 +1,4 @@
+import type { Candidate, Review, Change } from '../training/engine';
 /**
  * 后端 API 客户端
  *
@@ -186,10 +187,31 @@ export const backend = {
     return activePlanRequest;
   },
 
-  async saveActivePlan(plan: WorkoutPlan): Promise<void> {
-    await http.post('/plan', plan);
+  async saveActivePlan(plan: WorkoutPlan, onlyIfAbsent = false): Promise<WorkoutPlan> {
+    const saved = await http.post<WorkoutPlan>(onlyIfAbsent ? '/plan/starter' : '/plan', plan);
+    if (saved?.schedule) plan = saved;
     activePlanMutationVersion += 1;
     setActivePlanCache(plan);
+    return plan;
+  },
+
+  async saveSession(log: WorkoutLog) {
+    const saved = await http.post<WorkoutLog>('/logs', log);
+    if (!saved?.sessionId || saved.sessionId !== log.sessionId) throw new Error('Session not confirmed');
+    return saved;
+  },
+
+  async adjust(plan: WorkoutPlan, changes: Change[]) {
+    const saved = await http.post<WorkoutPlan>('/plan/adjust', {
+      planId: plan._id, version: plan.__v ?? 0, changes,
+    });
+    activePlanMutationVersion++;
+    setActivePlanCache(saved);
+    return saved;
+  },
+
+  review(id: string, candidates: Candidate[]) {
+    return http.post<Review>('/ai/review', { id, candidates }, { timeout: 60000 });
   },
 
   // ==================== AI ====================

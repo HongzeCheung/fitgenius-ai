@@ -1,6 +1,8 @@
+import { estimateEnergy } from './training/energy';
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Auth } from './components/Auth';
-import { WorkoutLog, UserProfile, GoalType } from './types';
+import { Training } from "./training/Training";
+import { WorkoutPlan, WorkoutLog, UserProfile, GoalType } from './types';
 import { HomeIcon, DumbbellIcon, BrainIcon, UserIcon, PlusIcon, CloseIcon, CloudIcon, SyncIcon, CheckCircleIcon, AnalysisIcon, LogOutIcon, GithubIcon, ActivityIcon } from './components/Icons';
 import { backend } from './services/backend';
 import { AUTH_LOGOUT_EVENT } from './services/http';
@@ -42,6 +44,14 @@ const App: React.FC = () => {
   // State
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [activeView, setActiveView] = useState<'dashboard' | 'coach' | 'report' | 'exercises'>('dashboard');
+  const [reviewId, setReviewId] = useState('');
+  const openReview = (id = '') => {
+    setReviewId(id);
+    setActiveView('report');
+  };
+  const [plan, setPlan] = useState<WorkoutPlan | null>(null);
+  const [owner, setOwner] = useState('');
+  useEffect(() => { document.querySelector('main')?.scrollTo(0,0); }, [activeView]);
   const [logs, setLogs] = useState<WorkoutLog[]>([]);
   const [isLoggerOpen, setIsLoggerOpen] = useState(false);
   const [profile, setProfile] = useState<UserProfile>({
@@ -62,6 +72,7 @@ const App: React.FC = () => {
     () => [...logs].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()),
     [logs]
   );
+  const reviewIndex = Math.max(0, sortedLogs.findIndex(log => log.id === reviewId));
   const dashboardStats = useMemo(() => {
     const now = new Date();
     const weekStart = new Date(now);
@@ -96,9 +107,10 @@ const App: React.FC = () => {
     }
 
     try {
-      const [logsResult, profileResult] = await Promise.allSettled([
+      const [logsResult, profileResult, planResult] = await Promise.allSettled([
         backend.getWorkoutLogs(),
         backend.getUserProfile(),
+        backend.getActivePlan(),
       ]);
 
       if (logsResult.status === 'fulfilled' && logsResult.value) {
@@ -106,8 +118,10 @@ const App: React.FC = () => {
       }
       if (profileResult.status === 'fulfilled' && profileResult.value) {
         setProfile(profileResult.value);
+        setOwner(profileResult.value._id || '');
       }
 
+      if (planResult.status === 'fulfilled') setPlan(planResult.value);
       if (surfaceSyncState) {
         setSyncStatus('synced');
         window.setTimeout(() => {
@@ -146,6 +160,8 @@ const App: React.FC = () => {
     const handleSessionExpired = () => {
       setIsAuthenticated(false);
       setLogs([]);
+      setOwner('');
+      setPlan(null);
       setActiveView('dashboard');
     };
     window.addEventListener(AUTH_LOGOUT_EVENT, handleSessionExpired);
@@ -193,6 +209,8 @@ const App: React.FC = () => {
     } finally {
       setIsAuthenticated(false);
       setLogs([]);
+      setOwner('');
+      setPlan(null);
       setActiveView('dashboard');
     }
   };
@@ -212,7 +230,7 @@ const App: React.FC = () => {
         
         setLogs(prevLogs => {
             const newLogDate = new Date(newLog.date).toDateString();
-            const existingIndex = prevLogs.findIndex(l => new Date(l.date).toDateString() === newLogDate);
+            const existingIndex = prevLogs.findIndex(l => !l.sessionId && new Date(l.date).toDateString() === newLogDate);
 
             if (existingIndex >= 0) {
                 const updatedLogs = [...prevLogs];
@@ -237,7 +255,13 @@ const App: React.FC = () => {
     } catch (e) {
         console.error(e);
         setSyncStatus('error');
+        throw e;
     }
+  };
+
+  const saveSession = async (log: WorkoutLog) => {
+    const saved = await backend.saveSession({ ...log, calories: estimateEnergy(log.exercises, log.duration, profile.weight) });
+    setLogs(prev => [saved, ...prev.filter(l => l.sessionId !== saved.sessionId)]);
   };
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -279,6 +303,11 @@ const App: React.FC = () => {
       case 'dashboard':
         return (
           <div className="space-y-6 animate-fade-in pb-4">
+            {owner && !isHydratingSession && <Training key={owner} owner={owner} plan={plan} logs={sortedLogs} save={saveSession} onReview={openReview}
+              adopt={async day => setPlan(await backend.saveActivePlan({
+                title: day.focus, goal: profile.goal, schedule: [day],
+              }, true))} />}
+            {!owner && !isHydratingSession && <button onClick={()=>void hydrateSessionData()}>无法加载训练资料，点击重试</button>}
             <Dashboard logs={sortedLogs} profile={profile} />
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
@@ -309,7 +338,7 @@ const App: React.FC = () => {
                       </div>
                   )}
                   {sortedLogs.slice(0, 10).map((log, idx) => (
-                    <div key={log.id} className={`flex items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors ${idx !== Math.min(sortedLogs.length, 10) - 1 ? 'border-b border-slate-100' : ''}`}>
+                    <button key={log.id} onClick={() => openReview(log.id)} aria-label={`复盘 ${log.title}`} className={`flex w-full text-left items-center justify-between px-5 py-4 hover:bg-slate-50 transition-colors ${idx !== Math.min(sortedLogs.length, 10) - 1 ? 'border-b border-slate-100' : ''}`}>
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm">
                             <DumbbellIcon className="w-5 h-5" />
@@ -323,16 +352,20 @@ const App: React.FC = () => {
                           <p className="text-sm font-medium text-slate-800">{log.duration} <span className="text-xs font-normal text-slate-500">分钟</span></p>
                           <p className="text-xs text-slate-500">{log.calories} kcal</p>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
             </div>
           </div>
         );
       case 'coach':
-        return <AICoach profile={profile} logs={logs} />;
+        return <AICoach profile={profile} logs={sortedLogs} onPlanSaved={setPlan} />;
       case 'report':
-        return <AnalysisReport logs={logs} profile={profile} />;
+        return <AnalysisReport key={sortedLogs[reviewIndex]?.id} logs={sortedLogs.slice(reviewIndex)} historical={reviewIndex>0} plan={plan} review={backend.review}
+          back={()=>setActiveView('dashboard')} apply={async changes=>{
+            if (!plan) throw new Error('Missing plan');
+            setPlan(await backend.adjust(plan,changes));
+          }} />;
       case 'exercises':
         return <ExerciseDetail logs={logs} />;
       default:
@@ -363,7 +396,7 @@ const App: React.FC = () => {
                 return (
                   <button
                     key={item.id}
-                    onClick={() => setActiveView(item.id as typeof activeView)}
+                    onClick={() => item.id === 'report' ? openReview() : setActiveView(item.id as typeof activeView)}
                     className={`inline-flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${selected ? 'bg-slate-100 text-slate-950' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-950'}`}
                     aria-current={selected ? 'page' : undefined}
                   >
@@ -560,7 +593,7 @@ const App: React.FC = () => {
                   <PlusIcon className="w-7 h-7" />
               </button>
             </div>
-            <button onClick={() => setActiveView('report')} className={`flex flex-col items-center gap-1 p-2 w-16 ${activeView === 'report' ? 'text-slate-950' : 'text-slate-400'}`}>
+            <button onClick={() => openReview()} className={`flex flex-col items-center gap-1 p-2 w-16 ${activeView === 'report' ? 'text-slate-950' : 'text-slate-400'}`}>
                 <AnalysisIcon className="w-6 h-6" />
                 <span className="text-[10px] font-bold">洞察</span>
             </button>

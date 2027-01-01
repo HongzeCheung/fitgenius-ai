@@ -6,6 +6,7 @@ import { Spinner } from './Spinner';
 import { BrainIcon, CalendarIcon, CheckCircleIcon, ChatIcon, CloseIcon } from './Icons';
 
 interface AICoachProps {
+  onPlanSaved?: (plan: WorkoutPlan) => void;
   profile: UserProfile;
   logs: WorkoutLog[];
 }
@@ -30,7 +31,7 @@ const initialAssistantMessage: ChatMessage = {
   content: '我是你的 AI 私教。你可以直接问我训练、恢复、饮食安排，我会结合你的资料和近期记录给出尽量具体的建议。'
 };
 
-export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
+export const AICoach: React.FC<AICoachProps> = ({ profile, logs, onPlanSaved }) => {
   const [activeTab, setActiveTab] = useState<'plan' | 'analysis' | 'chat'>('plan');
   
   // Plan State
@@ -91,8 +92,9 @@ export const AICoach: React.FC<AICoachProps> = ({ profile, logs }) => {
     isSavingPlanRef.current = true;
     setSaving(true);
     try {
-      await backend.saveActivePlan(draftPlan);
-      setCurrentPlan(draftPlan);
+      const saved = await backend.saveActivePlan(draftPlan);
+      setCurrentPlan(saved);
+      onPlanSaved?.(saved);
       setIsDraftConfirmOpen(false);
       setDraftPlan(null); // Clear draft, now it is current
     } catch (e) {

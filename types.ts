@@ -29,6 +29,8 @@ export interface ExerciseLog {
 }
 
 export interface WorkoutLog {
+  sessionId?: string;
+  planDay?: string;
   id: string;
   date: string;
   title: string;
@@ -47,12 +49,15 @@ export interface DailyPlan {
 }
 
 export interface WorkoutPlan {
+  _id?: string;
+  __v?: number;
   title: string;
   goal: GoalType;
   schedule: DailyPlan[];
 }
 
 export interface UserProfile {
+  _id?: string;
   name: string;
   age: number;
   weight: number; // kg
